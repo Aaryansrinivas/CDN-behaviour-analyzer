@@ -197,3 +197,16 @@ cdnprobe/
     ├── script.js
     └── style.css
 ```
+
+## ⚠️ Limitations
+- Latency simulation is approximate unless real probe nodes are deployed.  
+- Security hardening required before public deployment (authentication recommended).  
+- Documentation for scoring methodology is evolving.  
+- No packaged release yet — requires manual setup.
+
+## 📌 Roadmap
+- Add real probe nodes across multiple regions for accurate latency testing.  
+- Build visual dashboards for latency & cache hit/miss ratios.  
+- Provide sample CDN analysis reports (Cloudflare, Akamai, Fastly).  
+- Integrate alerting & scoring thresholds for monitoring.  
+
