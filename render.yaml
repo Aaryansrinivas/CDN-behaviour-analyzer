@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cdnprobe-plus
+    env: python
+    buildCommand: "pip install -r requirements.txt && cd frontend && npm install && npm run build && cd .."
+    startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+    autoDeploy: true
+    staticAssets:
+      - path: /frontend/build
+        directory: true

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDNProbe+ — Browser-Driven CDN Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .cdn-map-tooltip{background:#0d1320!important;border:1px solid rgba(0,229,255,0.3)!important;color:#e2e8f0!important;font-family:'JetBrains Mono',monospace!important;font-size:11px!important;padding:5px 10px!important;border-radius:6px!important;box-shadow:none!important}
+    .cdn-map-tooltip::before{display:none!important}
+    .leaflet-container{background:#080c12!important}
+    .leaflet-tile-pane{filter:brightness(0.85)}
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <div class="container">
+
+    <header class="site-header">
+      <div class="logo">
+        <div class="logo-icon">◈</div>
+        <h1 class="logo-text">CDN<span class="accent">Probe+</span></h1>
+        <span class="version-badge">v3.1</span>
+      </div>
+      <p class="tagline">BROWSER-DRIVEN CDN INTELLIGENCE PLATFORM · REAL-USER LATENCY + DEEP CDN DIAGNOSTICS</p>
+    </header>
+
+    <section class="input-panel glass-card" id="inputPanel">
+      <div class="panel-label">TARGET ENDPOINT</div>
+      <div class="input-row">
+        <input type="text" id="urlInput" class="url-input"
+          placeholder="https://example.com" autocomplete="off" spellcheck="false" />
+        <button id="analyzeBtn" class="btn-primary"><span class="btn-icon">▶</span> ANALYZE</button>
+        <button id="resetBtn" class="btn-secondary hidden"><span>↺</span> RESET</button>
+      </div>
+      <div class="input-hints">
+        <span class="hint">Press <kbd>Enter</kbd> to analyze · Browser Navigation Timing is primary latency source</span>
+        <span class="hint" id="lastAnalyzed"></span>
+      </div>
+      <div class="feature-buttons hidden" id="featureButtons">   
+      </div>
+    </section>
+
+    <section class="scan-panel glass-card hidden" id="scanPanel">
+      <div class="scan-header">
+        <span class="panel-label">BROWSER-DRIVEN PROBE IN PROGRESS</span>
+        <span class="scan-pct" id="scanPct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="scan-log" id="scanLog"></div>
+    </section>
+
+    <div id="results" class="hidden">
+
+      <div class="cdn-banner glass-card" id="cdnBanner">
+        <div class="cdn-icon" id="cdnIcon"></div>
+        <div class="cdn-meta">
+          <div class="cdn-label">CDN PROVIDER DETECTED</div>
+          <div class="cdn-name" id="cdnName"></div>
+          <div class="cdn-sub" id="cdnSub"></div>
+        </div>
+        <div class="cdn-right">
+          <div id="cacheStatusBadge" class="status-badge"></div>
+          <div class="cdn-flags" id="cdnFlags"></div>
+        </div>
+        <div class="score-ring-wrap" id="scoreRingWrap">
+          <div class="score-ring" id="scoreRing">
+            <span id="scoreVal">—</span>
+            <span class="score-grade" id="scoreGrade"></span>
+          </div>
+          <div class="score-label">PERF SCORE</div>
+        </div>
+      </div>
+
+      <nav class="tabs" id="tabNav">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="timing">Timing</button>
+        <button class="tab-btn" data-tab="cache">Cache</button>
+        <button class="tab-btn" data-tab="routing">Routing</button>
+        <button class="tab-btn" data-tab="headers">Headers</button>
+        <button class="tab-btn" data-tab="global">Global Map</button>
+        <button class="tab-btn" data-tab="score">Score</button>
+      </nav>
+
+      <div class="tab-pane active" id="tab-overview">
+        <div class="metrics-grid" id="overviewGrid"></div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-timing">
+        <div class="glass-card" id="waterfallContainer">
+          <div class="panel-label" style="margin-bottom:20px">REQUEST WATERFALL · BROWSER NAVIGATION TIMING</div>
+          <div id="waterfall"></div>
+          <div class="waterfall-total" id="waterfallTotal"></div>
+          <div class="timing-source-legend" id="timingLegend"></div>
+        </div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-cache">
+        <div class="glass-card cache-top" id="cacheTopCard"></div>
+        <div class="kv-grid" id="cacheGrid"></div>
+        <div class="glass-card cold-warm-card" id="coldWarmCard"></div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-routing">
+        <div class="glass-card" id="routingCard"></div>
+        <div class="glass-card" id="edgeCard" style="margin-top:12px"></div>
+        <div class="glass-card" id="asnCard" style="margin-top:12px"></div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-headers">
+        <div class="glass-card headers-panel">
+          <div class="panel-label" style="margin-bottom:16px">RESPONSE HEADERS</div>
+          <div class="headers-list" id="headersList"></div>
+        </div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-global">
+        <div class="glass-card" id="globalRegions"></div>
+        <div class="glass-card" id="globalStats" style="margin-top:12px"></div>
+      </div>
+
+      <div class="tab-pane hidden" id="tab-score">
+        <div class="glass-card" id="scoreCard"></div>
+        <div class="glass-card" id="suggestionsCard" style="margin-top:12px"></div>
+      </div>
+
+    </div>
+
+    <div class="idle-state" id="idleState">
+      <div class="idle-icon">⬡</div>
+      <p>Enter a URL to start the browser-driven CDN probe.<br/>
+         Browser Navigation Timing is the sole latency source.<br/>
+         Backend provides CDN headers, cache, ASN &amp; routing data.</p>
+    </div>
+
+    <div class="error-state hidden" id="errorState">
+      <div class="error-icon">⚠</div>
+      <p id="errorMsg">An error occurred. Please try again.</p>
+    </div>
+
+    <footer class="site-footer">
+      CDNPROBE+ · BROWSER-DRIVEN CDN INTELLIGENCE PLATFORM · FLASK + PYTHON BACKEND
+    </footer>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
